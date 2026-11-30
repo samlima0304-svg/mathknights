@@ -2669,5 +2669,221 @@ body.disco .app{box-shadow:0 0 40px rgba(255,255,255,.12),0 20px 60px rgba(0,0,0
   });
 })();
 </script>
+<style>
+.grade-label{flex-basis:100%;width:100%;margin:14px 0 4px;font-family:'Press Start 2P',cursive;font-size:.55rem;letter-spacing:1px;color:var(--gold);display:flex;align-items:center;gap:10px;text-shadow:0 0 12px rgba(255,210,28,.35)}
+.grade-label::after{content:'';flex:1;height:1px;background:linear-gradient(90deg,rgba(255,210,28,.5),transparent)}
+.pill.g7{border-left:3px solid #22d3ee}.pill.g8{border-left:3px solid #be5aff}.pill.g9{border-left:3px solid #ff6ec7}
+</style>
+<script>
+/* Novos assuntos por ano (7º, 8º e 9º) — 3 níveis × 2 perguntas. Formato: texto|correta|erro1|erro2|erro3|dica|explicação (alternativas são embaralhadas) */
+(function(){
+  const LVK=['facil','medio','dificil'], LVN={facil:'FÁCIL',medio:'MÉDIO',dificil:'DIFÍCIL'};
+  const sh=a=>{for(let i=a.length-1;i>0;i--){const j=Math.floor(Math.random()*(i+1));[a[i],a[j]]=[a[j],a[i]];}return a;};
+  const D=[
+  ["7º ANO","g7",[
+  ["expalg","🔤","Expressões algébricas",[
+   "Qual é o valor de 2x+3 para x=4?|11|9|14|8|Substitua x por 4.|2·4+3=11.",
+   "Simplifique: 3a+2a|5a|6a|5a²|a|Some os coeficientes.|5a.",
+   "Simplifique 4x+3−x+5|3x+8|5x+8|3x+2|4x+8|Agrupe termos semelhantes.|3x+8.",
+   "Qual expressão representa o dobro de n somado a 7?|2n+7|n²+7|2(n+7)|n+14|Dobro = 2·n.|2n+7.",
+   "Perímetro de um retângulo de lados x e x+3:|4x+6|2x+3|4x+3|x²+3x|P=2(x+x+3).|4x+6.",
+   "Simplifique 2(x+3)−3(x−1)|−x+9|5x+3|−x+3|x+9|Distribua e agrupe.|2x+6−3x+3=−x+9."]],
+  ["monpol","🧩","Monômios e polinômios",[
+   "Qual é o grau do monômio 5x³?|3|5|1|8|Expoente da variável.|Grau 3.",
+   "Qual é o coeficiente de −7x²y?|−7|7|2|−2|Número que multiplica a parte literal.|−7.",
+   "(3x²)·(4x³)=?|12x⁵|12x⁶|7x⁵|7x⁶|Multiplique coeficientes e some expoentes.|12x⁵.",
+   "Qual é o grau de 2x³−x²+5x?|3|1|2|5|Maior expoente.|Grau 3.",
+   "(x²+3x)+(2x²−5x)=?|3x²−2x|3x²+8x|3x⁴−2x|x²−2x|Some termos semelhantes.|3x²−2x.",
+   "(x+2)(x+3)=?|x²+5x+6|x²+6|x²+5x+5|2x+5|Propriedade distributiva.|x²+3x+2x+6."]],
+  ["angcomp","📐","Ângulos complementares e suplementares",[
+   "Qual é o complemento de 30°?|60°|150°|90°|30°|Soma 90°.|90−30=60°.",
+   "Qual é o suplemento de 120°?|60°|30°|240°|180°|Soma 180°.|180−120=60°.",
+   "Dois ângulos complementares medem 2x e x. Quanto vale x?|30°|45°|60°|90°|3x=90.|x=30°.",
+   "Suplemento de 35° menos complemento de 35° vale:|90°|55°|145°|180°|145−55.|90°.",
+   "O suplemento de um ângulo é o triplo do seu complemento. Qual é o ângulo?|45°|60°|30°|75°|180−x=3(90−x).|2x=90 → x=45°.",
+   "O dobro do complemento de x é 50°. Quanto vale x?|65°|25°|45°|75°|2(90−x)=50.|90−x=25 → x=65°."]],
+  ["transgeo","🔄","Transformações geométricas",[
+   "Qual transformação desliza a figura sem girar nem refletir?|Translação|Rotação|Reflexão|Homotetia|É só um deslocamento.|Translação.",
+   "O ponto (2,3) refletido no eixo x vira:|(2,−3)|(−2,3)|(−2,−3)|(3,2)|O y troca de sinal.|(2,−3).",
+   "Rotação de 180° em torno da origem leva (4,−1) a:|(−4,1)|(4,1)|(−4,−1)|(1,−4)|Troque os dois sinais.|(−4,1).",
+   "Translação de (1,2) pelo vetor (3,−5) leva a:|(4,−3)|(−2,7)|(4,7)|(3,−10)|Some as coordenadas.|(1+3, 2−5)=(4,−3).",
+   "Homotetia de razão 3 numa figura de lado 4. Novo lado:|12|7|1,3|16|Multiplique pela razão.|4·3=12.",
+   "Refletir (a,b) no eixo y e depois no eixo x resulta em:|(−a,−b)|(a,b)|(−a,b)|(b,a)|Equivale a girar 180°.|(−a,−b)."]],
+  ["circ","⭕","Circunferência e círculo",[
+   "Comprimento da circunferência de raio r:|2πr|πr²|πr|2r|C=2πr.|2πr.",
+   "Área do círculo de raio 3:|9π|6π|3π|36π|A=πr².|π·3²=9π.",
+   "Diâmetro 10 cm. Comprimento (π≈3,14):|31,4 cm|15,7 cm|78,5 cm|62,8 cm|C=π·d.|3,14·10=31,4 cm.",
+   "Círculo de área 25π. Qual é o raio?|5|25|10|√5|r²=25.|r=5.",
+   "Circunferência de comprimento 12π. Qual é a área do círculo?|36π|12π|144π|6π|Ache r: 2πr=12π.|r=6, A=36π.",
+   "Se o raio dobra, a área fica quantas vezes maior?|4|2|8|3|(2r)²=4r².|4 vezes."]]]],
+  ["8º ANO","g8",[
+  ["notcien","🔬","Notação científica",[
+   "Notação científica de 3000:|3·10³|3·10⁴|30·10²|0,3·10⁴|Um dígito não nulo antes da vírgula.|3·10³.",
+   "Valor de 2,5·10²:|250|25|2500|0,25|Mova a vírgula 2 casas.|250.",
+   "0,0042 em notação científica:|4,2·10⁻³|4,2·10⁻²|42·10⁻⁴|4,2·10³|Vírgula 3 casas para a direita.|4,2·10⁻³.",
+   "(2·10³)·(3·10⁴)=?|6·10⁷|6·10¹²|5·10⁷|6·10¹|Multiplique e some os expoentes.|6·10⁷.",
+   "(8·10⁶)/(4·10²)=?|2·10⁴|2·10³|2·10⁸|12·10⁴|Divida e subtraia os expoentes.|2·10⁴.",
+   "3·10⁴+2·10⁴=?|5·10⁴|5·10⁸|6·10⁸|6·10⁴|Mesma potência: some os coeficientes.|5·10⁴."]],
+  ["dizimas","🔁","Dízimas periódicas e frações geratrizes",[
+   "Fração geratriz de 0,333…|1/3|3/10|1/30|33/100|Período 3 → 3/9.|3/9=1/3.",
+   "Qual é o período de 0,252525…?|25|2|5|52|Parte que se repete.|25.",
+   "Geratriz de 0,444…|4/9|4/10|4/99|2/5|Período de 1 algarismo → denominador 9.|4/9.",
+   "Geratriz de 0,2727…|3/11|27/100|2/7|27/10|Período 27 → 27/99.|27/99=3/11.",
+   "Geratriz de 1,666…|5/3|16/10|8/5|17/9|1+6/9.|1+2/3=5/3.",
+   "Geratriz de 0,1666…|1/6|16/99|1/60|16/90|Use 100x−10x.|90x=15 → x=1/6."]],
+  ["valnum","🧮","Valor numérico de expressões algébricas",[
+   "Valor de x+5 para x=2:|7|10|3|25|Substitua x.|2+5=7.",
+   "Valor de 3a para a=−2:|−6|6|−5|1|3·(−2).|−6.",
+   "Valor de x²−3x para x=4:|4|−4|8|10|16−12.|4.",
+   "Valor de 2a+b² para a=3 e b=−2:|10|2|−2|14|Cuidado: (−2)²=4.|6+4=10.",
+   "Valor de (x−y)² para x=1 e y=4:|9|−9|25|3|(−3)².|9.",
+   "Valor de (a²−b²)/(a−b) para a=7 e b=3:|10|4|40|2|Simplifique: a+b.|7+3=10."]],
+  ["pfc","🎲","Princípio fundamental da contagem",[
+   "3 camisas e 4 calças. Quantas combinações?|12|7|3|4|Multiplique as escolhas.|3·4=12.",
+   "Números de 2 algarismos distintos com 1, 2 e 3:|6|9|3|8|3·2.|6.",
+   "Placas de 3 letras (alfabeto de 5), com repetição:|125|15|60|25|5·5·5.|125.",
+   "5 pessoas disputam 1º, 2º e 3º lugares. Quantos pódios?|60|15|125|10|5·4·3.|60.",
+   "Quantos números de 3 algarismos distintos existem?|648|720|900|504|9·9·8.|648.",
+   "Senhas de 4 dígitos (0 a 9) sem repetir dígito:|5040|10000|720|9000|10·9·8·7.|5040."]],
+  ["congtri","🔺","Congruência de triângulos",[
+   "Quantos casos de congruência (LLL, LAL, ALA, LAAo)?|4|2|3|5|Conte os casos listados.|4.",
+   "Triângulos congruentes têm lados e ângulos:|Correspondentes iguais|Proporcionais|Diferentes|Só ângulos iguais|Mesma forma e mesmo tamanho.|Correspondentes iguais.",
+   "Dois triângulos com os 3 lados respectivamente iguais. Caso:|LLL|LAL|ALA|AAA|Lado-Lado-Lado.|LLL.",
+   "LAL significa:|2 lados e o ângulo entre eles|2 ângulos e 1 lado|3 ângulos|3 lados|O ângulo fica entre os lados.|2 lados e o ângulo entre eles.",
+   "AAA garante congruência?|Não, só semelhança|Sim|Só em retângulos|Só em isósceles|Falta informar um lado.|Não, só semelhança.",
+   "△ABC≅△DEF, Â=50° e B̂=60°. Quanto mede F̂?|70°|50°|60°|80°|Ĉ=180−110.|Ĉ=70° e F̂=Ĉ."]],
+  ["mediatriz","📏","Mediatriz e bissetriz",[
+   "A mediatriz de um segmento passa pelo:|Ponto médio|Extremo|Vértice|Centro do círculo|Divide o segmento ao meio.|Ponto médio.",
+   "A bissetriz divide o ângulo em:|2 partes iguais|3 partes|2 partes diferentes|4 partes|Bi = duas.|2 partes iguais.",
+   "Bissetriz de um ângulo de 80°: cada parte mede:|40°|80°|20°|160°|80/2.|40°.",
+   "Os pontos da mediatriz estão:|À mesma distância dos extremos|Mais perto de A|Mais perto de B|Sobre o segmento|Equidistantes.|Equidistam dos extremos.",
+   "O encontro das mediatrizes de um triângulo é o:|Circuncentro|Incentro|Baricentro|Ortocentro|Centro da circunferência circunscrita.|Circuncentro.",
+   "O encontro das bissetrizes de um triângulo é o:|Incentro|Circuncentro|Baricentro|Ortocentro|Centro da circunferência inscrita.|Incentro."]],
+  ["volcap","🧪","Volume e capacidade",[
+   "1 litro equivale a quantos cm³?|1000|100|10|10000|1 L = 1 dm³.|1000 cm³.",
+   "Volume de um cubo de aresta 3 cm:|27 cm³|9 cm³|18 cm³|81 cm³|V=a³.|27 cm³.",
+   "Caixa de 2×3×4 m. Volume:|24 m³|9 m³|12 m³|48 m³|Produto das arestas.|24 m³.",
+   "2 m³ equivalem a quantos litros?|2000|200|20|20000|1 m³=1000 L.|2000 L.",
+   "Piscina de 10×5×2 m, cheia. Quantos litros?|100000|10000|1000|50000|V=100 m³.|100 m³=100000 L.",
+   "Cilindro de raio 2 e altura 5. Volume:|20π|10π|50π|25π|V=πr²h.|π·4·5=20π."]],
+  ["mediamoda","📊","Média, moda, mediana e amplitude",[
+   "Média de 4, 6 e 8:|6|4|8|18|Soma dividida por 3.|18/3=6.",
+   "Moda de 2, 3, 3, 5, 7:|3|2|5|7|Valor mais frequente.|3.",
+   "Mediana de 3, 9, 5, 7, 1:|5|7|9|1|Ordene: 1, 3, 5, 7, 9.|5.",
+   "Amplitude de 4, 10, 7, 15:|11|15|4|9|Maior menos menor.|15−4=11.",
+   "Mediana de 2, 4, 6, 8:|5|4|6|20|Média dos dois centrais.|(4+6)/2=5.",
+   "A média de 5 números é 8. Um 6º número faz a média subir para 9. Qual é ele?|14|9|12|10|6·9−5·8.|54−40=14."]],
+  ["regra3c","⚙️","Regra de três composta",[
+   "3 máquinas fazem 60 peças por dia. 6 máquinas, no mesmo tempo:|120|90|180|30|Grandezas diretamente proporcionais.|120.",
+   "2 pedreiros levantam um muro em 6 dias. 4 pedreiros levam:|3 dias|12 dias|4 dias|2 dias|Grandezas inversamente proporcionais.|3 dias.",
+   "4 operários, 8 h/dia, fazem uma obra em 10 dias. 8 operários, 8 h/dia:|5 dias|20 dias|10 dias|2 dias|Inversa nos operários.|5 dias.",
+   "6 máquinas produzem 120 peças em 2 h. 3 máquinas, em 2 h:|60|30|90|240|Direta.|60.",
+   "3 homens, 4 dias, 8 h/dia fazem 12 m. 6 homens, 2 dias, 8 h/dia fazem:|12 m|6 m|24 m|3 m|Dobra homens, metade dos dias.|Mesmo trabalho: 12 m.",
+   "4 máquinas, 6 h/dia, 5 dias → 240 peças. 8 máquinas, 3 h/dia, 5 dias:|240|120|480|360|8·3=4·6.|Mesmo produto: 240."]]]],
+  ["9º ANO","g9",[
+  ["irracionais","🌀","Números irracionais e reais",[
+   "Qual destes é irracional?|√2|0,5|1/3|4|Raiz não exata.|√2.",
+   "π é um número:|Irracional|Inteiro|Racional|Natural|Dízima infinita e não periódica.|Irracional.",
+   "√16 é um número:|Racional|Irracional|Imaginário|Não real|√16=4.|Racional.",
+   "Qual destes NÃO é número real?|√(−4)|√4|−3|π|Raiz par de negativo.|√(−4).",
+   "√2·√2 resulta em um número:|Racional|Irracional|Imaginário|Negativo|√2·√2=2.|Racional (2).",
+   "Entre 1 e 2 existem:|Infinitos irracionais|Nenhum irracional|Só 1 irracional|Só racionais|Os reais são densos.|Infinitos irracionais."]],
+  ["radicais","✂️","Simplificação de radicais",[
+   "√50 = ?|5√2|25√2|2√5|10√5|50=25·2.|5√2.",
+   "√12 = ?|2√3|3√2|4√3|6|12=4·3.|2√3.",
+   "√72 = ?|6√2|2√6|8√3|9√2|72=36·2.|6√2.",
+   "√8+√2 = ?|3√2|2√10|√10|4|√8=2√2.|2√2+√2=3√2.",
+   "√18·√2 = ?|6|√20|3√2|36|Multiplique os radicandos.|√36=6.",
+   "∛54 = ?|3∛2|2∛3|6|9|54=27·2.|3∛2."]],
+  ["racional","🎯","Racionalização de denominadores",[
+   "Racionalize 1/√2:|√2/2|2√2|1/2|√2|Multiplique por √2/√2.|√2/2.",
+   "Racionalize 3/√3:|√3|3√3|1|3|Multiplique por √3/√3.|3√3/3=√3.",
+   "Racionalize 6/√2:|3√2|6√2|2√3|√2/6|Multiplique por √2/√2.|6√2/2=3√2.",
+   "Racionalize 2/√5:|2√5/5|√5/2|2√5|5/2|Multiplique por √5/√5.|2√5/5.",
+   "Racionalize 1/(√3−1):|(√3+1)/2|√3−1|(√3+1)/4|√3+1|Use o conjugado.|Denominador 3−1=2.",
+   "Racionalize 4/(√5+1):|√5−1|√5+1|4(√5−1)|(√5−1)/4|Conjugado: √5−1.|Denominador 5−1=4."]],
+  ["semelh","🔍","Semelhança de triângulos",[
+   "Triângulos semelhantes têm ângulos:|Iguais|Diferentes|Complementares|Retos|Mesma forma, tamanhos distintos.|Iguais.",
+   "Razão de semelhança 2. Lado 3 corresponde a x. x=?|6|1,5|5|9|Multiplique por 2.|6.",
+   "Lados 4 e 6 são correspondentes. Se outro lado do 1º é 10, no 2º vale:|15|12|8|20|Razão 6/4=1,5.|10·1,5=15.",
+   "Razão de semelhança 3. Qual é a razão entre as áreas?|9|3|6|27|Eleva ao quadrado.|9.",
+   "Poste projeta sombra de 2 m e uma pessoa de 1,5 m projeta 0,5 m. Altura do poste:|6 m|4 m|3 m|1,5 m|h/2=1,5/0,5.|h=6 m.",
+   "Áreas de triângulos semelhantes: 9 e 25. Razão entre lados:|3/5|9/25|3/25|9/5|Tire a raiz.|3/5."]],
+  ["tales","🧵","Teorema de Tales",[
+   "Paralelas cortadas por transversais formam segmentos:|Proporcionais|Iguais|Perpendiculares|Opostos|É o enunciado de Tales.|Proporcionais.",
+   "a/4=6/8. Quanto vale a?|3|2|12|4|a=4·6/8.|3.",
+   "x/3=10/5. Quanto vale x?|6|4|15|1,5|x=3·2.|6.",
+   "Segmentos 2 e 3 numa transversal; 4 e x na outra. x=?|6|5|8|3|2/3=4/x.|x=6.",
+   "x/(x+2)=3/5. Quanto vale x?|3|2|5|6|5x=3x+6.|x=3.",
+   "Três paralelas: AB=6, BC=9 e A'B'=4. B'C'=?|6|3|9|2|6/9=4/x.|x=6."]],
+  ["metricas","📐","Relações métricas no triângulo retângulo",[
+   "Catetos 3 e 4. Hipotenusa:|5|7|6|√7|Pitágoras.|√(9+16)=5.",
+   "No triângulo retângulo, a²=?|b²+c²|b+c|2bc|b²−c²|Hipotenusa ao quadrado.|b²+c².",
+   "Hipotenusa 13 e cateto 5. Outro cateto:|12|8|√194|10|169−25.|√144=12.",
+   "h²=m·n com m=4 e n=9. h=?|6|13|36|5|h²=36.|6.",
+   "Catetos 6 e 8. Altura relativa à hipotenusa:|4,8|5|6|10|h=b·c/a.|48/10=4,8.",
+   "b²=a·m com a=10 e m=4. b=?|2√10|40|6|14|b²=40.|b=√40=2√10."]],
+  ["dist","📍","Distância entre pontos no plano cartesiano",[
+   "Distância entre (0,0) e (3,4):|5|7|3|4|Pitágoras.|5.",
+   "Distância entre (1,2) e (1,7):|5|6|7|3|Mesmo x: só subtrair os y.|5.",
+   "Distância entre (2,1) e (5,5):|5|7|4|3|√(3²+4²).|5.",
+   "Distância entre (−1,−1) e (2,3):|5|√5|7|3|Δx=3 e Δy=4.|5.",
+   "Distância entre (0,0) e (1,1):|√2|2|1|√3|√(1+1).|√2.",
+   "Circunferência de centro (0,0) e raio 5. O ponto (3,4) está:|Na circunferência|Dentro|Fora|Não dá para saber|Calcule a distância à origem.|d=5."]],
+  ["pmedio","⚖️","Ponto médio de segmentos",[
+   "Ponto médio de (0,0) e (4,6):|(2,3)|(4,6)|(1,1)|(8,12)|Média das coordenadas.|(2,3).",
+   "Ponto médio de A(2,2) e B(4,2):|(3,2)|(6,4)|(3,4)|(2,3)|Média de x e de y.|(3,2).",
+   "Ponto médio de (−2,4) e (6,0):|(2,2)|(4,4)|(−2,2)|(2,4)|(4/2, 4/2).|(2,2).",
+   "M(1,1) é ponto médio de A(0,0) e B. B=?|(2,2)|(1,1)|(3,3)|(0,0)|B=2M−A.|(2,2).",
+   "M(3,−1) é ponto médio de A(1,2) e B. B=?|(5,−4)|(4,1)|(2,1)|(5,4)|B=2M−A.|(6−1, −2−2)=(5,−4).",
+   "Extremos (−3,−5) e (7,9). Ponto médio:|(2,2)|(4,4)|(1,1)|(2,7)|Média das coordenadas.|(2,2)."]],
+  ["inequacao","⚔️","Inequações do primeiro grau",[
+   "x+3>5. Solução:|x>2|x<2|x>8|x<8|Subtraia 3.|x>2.",
+   "2x≤8. Solução:|x≤4|x≥4|x≤16|x≤6|Divida por 2.|x≤4.",
+   "−x>3. Solução:|x<−3|x>−3|x>3|x<3|Multiplicar por −1 inverte o sinal.|x<−3.",
+   "3x−2<7. Solução:|x<3|x>3|x<1|x<9|3x<9.|x<3.",
+   "−2x+4≥10. Solução:|x≤−3|x≥−3|x≤3|x≥3|−2x≥6; ao dividir por −2, inverta.|x≤−3.",
+   "Quantos números naturais satisfazem 2x<9?|5|4|9|6|x<4,5 → 0, 1, 2, 3, 4.|5."]],
+  ["eqfrac","➗","Equações fracionárias",[
+   "x/2=5. Quanto vale x?|10|2,5|7|3|Multiplique por 2.|10.",
+   "6/x=2. Quanto vale x?|3|12|4|8|x=6/2.|3.",
+   "(x+1)/3=4. Quanto vale x?|11|13|12|3|x+1=12.|11.",
+   "1/x+1/x=4. Quanto vale x?|1/2|2|4|8|2/x=4.|x=1/2.",
+   "x/(x−1)=2. Quanto vale x?|2|1|−1|3|x=2x−2.|x=2.",
+   "1/x=1/2+1/3. Quanto vale x?|6/5|5/6|1|5|A soma é 5/6; inverta.|x=6/5."]],
+  ["vistas","🧊","Vistas ortogonais",[
+   "As vistas ortogonais usuais são frontal, superior e:|Lateral|Isométrica|Diagonal|Oblíqua|Três vistas principais.|Lateral.",
+   "A vista frontal de um cilindro em pé é um:|Retângulo|Círculo|Triângulo|Trapézio|Olhando de lado.|Retângulo.",
+   "A vista superior de um cilindro em pé é um:|Círculo|Retângulo|Elipse|Triângulo|Olhando de cima.|Círculo.",
+   "A vista superior de um cubo é um:|Quadrado|Círculo|Triângulo|Hexágono|Olhando de cima.|Quadrado.",
+   "A vista frontal de uma pirâmide de base quadrada é um:|Triângulo|Quadrado|Losango|Círculo|Olhando de frente.|Triângulo.",
+   "A vista superior de um cone em pé é um:|Círculo|Triângulo|Retângulo|Elipse|A base é circular.|Círculo."]],
+  ["pctsuc","💹","Porcentagens sucessivas",[
+   "Aumentos sucessivos de 10% e 10% equivalem a:|21%|20%|19%|22%|1,1·1,1.|1,21 → 21%.",
+   "Descontos sucessivos de 50% e 50% equivalem a desconto de:|75%|100%|50%|25%|0,5·0,5=0,25.|Paga 25%, desconto de 75%.",
+   "Aumento de 20% seguido de desconto de 20%:|−4%|0%|+4%|−2%|1,2·0,8.|0,96 → −4%.",
+   "Preço 200, +10% e depois −10%. Preço final:|198|200|220|180|200·1,1·0,9.|198.",
+   "Dois aumentos sucessivos de 30%:|69%|60%|65%|70%|1,3·1,3.|1,69 → 69%.",
+   "Dois descontos sucessivos de 20% equivalem a:|36%|40%|32%|30%|0,8·0,8.|0,64 → desconto de 36%."]]]]
+  ];
+  const wrap=document.getElementById('subject-pills');
+  D.forEach(([gname,gcls,topics])=>{
+    const h=document.createElement('div');h.className='grade-label';h.textContent=gname;wrap.appendChild(h);
+    topics.forEach(([k,ic,name,qs])=>{
+      const tag=name.toUpperCase();
+      ALL_QUESTIONS[k]={facil:[],medio:[],dificil:[]};
+      qs.forEach((s,i)=>{
+        const a=s.split('|'), opts=sh([a[1],a[2],a[3],a[4]]);
+        ALL_QUESTIONS[k][LVK[Math.floor(i/2)]].push({tag:tag+' — '+LVN[LVK[Math.floor(i/2)]],text:a[0],options:opts,answer:opts.indexOf(a[1]),hint:a[5],explain:a[6]});
+      });
+      SUBJECT_META[k]={name:name,icon:ic};
+      const b=document.createElement('button');b.className='pill '+gcls;b.dataset.subject=k;b.textContent=ic+' '+name;
+      b.onclick=()=>selectSubject(k);wrap.appendChild(b);
+    });
+  });
+  const old=filterSubjects;
+  filterSubjects=function(q){old(q);const on=(q||'').trim()!=='';document.querySelectorAll('.grade-label').forEach(h=>h.style.display=on?'none':'');};
+})();
+</script>
 </body>
 </html>
