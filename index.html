@@ -2109,8 +2109,10 @@ function siren(on){
   sw();sir={o,i:setInterval(sw,320)};
 }
 triggerAlarm=function(reason){
-  if(!sir&&gameActive)state.exits=(state.exits||0)+1;
-  const b=$('alarm-banner');b.textContent='⚠️ '+(reason||'SAÍDA DETECTADA')+' — FOCO NO JOGO! ⚠️';b.classList.remove('hidden');
+  let pen=false;
+  if(!sir&&gameActive){state.exits=(state.exits||0)+1;
+    if(ROOM&&ROOM.role==='s'&&!ROOM.over){state.score-=250;pen=true;const h=$('hud-score');if(h)h.textContent=state.score;}}
+  const b=$('alarm-banner');b.textContent='⚠️ '+(reason||'SAÍDA DETECTADA')+(pen?' (−250 PONTOS)':'')+' — FOCO NO JOGO! ⚠️';b.classList.remove('hidden');
   siren(true);
   if(/SCREENSHOT|DEVTOOLS/.test(reason||''))setTimeout(()=>siren(false),4000);
   sendProg();
@@ -2156,8 +2158,8 @@ function modal(h){
   let m=$('room-modal');if(!m){m=document.createElement('div');m.id='room-modal';document.body.appendChild(m);}
   m.innerHTML='<div class="rm-box">'+h+'<br><button class="btn ghost" onclick="closeRoom()">Fechar</button></div>';m.style.display='flex';
 }
-function closeRoom(){const m=$('room-modal');if(m)m.style.display='none';}
-function openRoom(){modal('<h2>🏫 Sala de aula</h2><button class="btn" onclick="roomT()">👩‍🏫 Entrar como Professor</button><button class="btn secondary" onclick="roomS()">🎒 Entrar como Aluno</button>');}
+function closeRoom(){const m=$('room-modal');if(m)m.style.display='none';if(ROOM&&ROOM.role==='s'&&ROOM.over){$('game-screen').classList.add('hidden');$('result-screen').classList.add('hidden');$('menu-screen').classList.remove('hidden');}}
+function openRoom(){if(ROOM&&ROOM.role==='t'&&ROOM.open){showT();return;}modal('<h2>🏫 Sala de aula</h2><button class="btn" onclick="roomT()">👩‍🏫 Entrar como Professor</button><button class="btn secondary" onclick="roomS()">🎒 Entrar como Aluno</button>');}
 function roomT(){
   const ms=['Fácil','Médio','Difícil','Matemático'],ks=Object.keys(SUBJECT_META).filter(k=>!['misto','multi','eq1prod'].includes(k));
   modal(`<h2>👩‍🏫 Nova sala</h2><span class="section-label">Dificuldade</span><div class="rm-chips">${ms.map(x=>`<button class="pill ${TC.mode==x?'selected':''}" onclick="tcfg('m','${x}')">${x}</button>`).join('')}</div>
@@ -2166,31 +2168,135 @@ function roomT(){
 function tcfg(t,v){if(t=='m')TC.mode=v;else TC.subs.has(v)?TC.subs.delete(v):TC.subs.add(v);roomT();}
 function tcreate(){
   if(!TC.subs.size)TC.subs.add('misto');
+  if(ROOM){clearInterval(ROOM.ti);clearInterval(ROOM.hb);clearTimeout(ROOM.trT);}
   const code=Math.random().toString(36).slice(2,7).toUpperCase(),bc=chan(code,true);
-  ROOM={role:'t',code,bc,stu:{},started:false,open:!bc.p2p};bc.opened=()=>{ROOM.open=true;renderT();};
+  ROOM={role:'t',code,bc,stu:{},started:false,open:!bc.p2p,rows:{},rank:{},feed:[]};bc.opened=()=>{ROOM.open=true;renderT();};
   bc.onmessage=e=>{const d=e.data;
-    if(d.t==='join'){ROOM.stu[d.name]=ROOM.stu[d.name]||{name:d.name,phase:0,correct:0,streak:0,maxStreak:0,lost:0,score:0,exits:0,done:false};bc.postMessage({t:'ack',name:d.name});}
+    if(d.t==='join'){ROOM.stu[d.name]=ROOM.stu[d.name]||{name:d.name,phase:0,correct:0,streak:0,maxStreak:0,lost:0,score:0,exits:0,done:false};
+      const ack={t:'ack',name:d.name};
+      if(ROOM.over)ack.end=ROOM.podium;
+      else if(ROOM.started){ack.start={mode:TC.mode,subs:[...TC.subs],dur:Math.max(1000,ROOM.endAt-Date.now())};if(!ROOM.players.includes(d.name))ROOM.players.push(d.name);}
+      bc.postMessage(ack);}
     else if(d.t==='prog')ROOM.stu[d.name]=d;
-    renderT();};
+    else return;
+    schedT();if(d.t==='prog')checkAllDone();};
   renderT();
 }
+/* Painel do professor: monta a estrutura UMA vez e depois só atualiza células/posições que mudaram */
+let _tt=0;
+function schedT(){if(_tt)return;_tt=setTimeout(()=>{_tt=0;updateT();},250);} /* junta várias respostas num único update */
 function renderT(){
+  if(ROOM.over)return;
   if(!ROOM.open){modal('<h2>Criando sala…</h2><p>Conectando ao servidor de salas (precisa de internet).</p>');return;}
-  const rows=Object.values(ROOM.stu).sort((a,b)=>b.correct-a.correct||b.score-a.score).map(s=>`<tr><td>${escapeHtml(s.name)}</td><td>${s.done?'✅ fim':s.phase+'/10'}</td><td>${s.correct}</td><td>🔥${s.streak}</td><td>${s.maxStreak}</td><td>💔${s.lost}</td><td>${s.exits?'⚠️'+s.exits:'—'}</td><td>${s.score}</td></tr>`).join('')||'<tr><td colspan="8">Aguardando alunos entrarem…</td></tr>';
-  modal(`<h2>👩‍🏫 Sala</h2>Código: <span class="code">${ROOM.code}</span><p>${TC.mode} · ${[...TC.subs].map(k=>SUBJECT_META[k].name).join(', ')}</p>
-  <button class="btn" ${ROOM.started?'disabled':''} onclick="tstart()">${ROOM.started?'Quiz em andamento':'▶ Começar'}</button>
-  <table><thead><tr><th>Aluno</th><th>Fase</th><th>Acertos</th><th>Seq.</th><th>Maior</th><th>Perdidas</th><th>Saídas</th><th>Pts</th></tr></thead><tbody>${rows}</tbody></table>`);
+  if(!$('tt-body')){
+    ROOM.rows={};ROOM.rank={};
+    modal(`<h2>👩‍🏫 Sala</h2>Código: <span class="code">${ROOM.code}</span><p>${TC.mode} · ${[...TC.subs].map(k=>SUBJECT_META[k].name).join(', ')}</p>
+    <button class="btn" id="tt-start" onclick="tstart()">▶ Começar</button> <span id="tt-timer" class="tt-timer">⏱ 10:00</span><div id="tt-feed"></div>
+    <table class="tt"><thead><tr><th>#</th><th>Aluno</th><th>Fase</th><th>Acertos</th><th>Seq.</th><th>Maior</th><th>Perdidas</th><th>Saídas</th><th>Pts</th></tr></thead><tbody id="tt-body"></tbody></table>`);
+    if(!$('tt-style'))document.head.insertAdjacentHTML('beforeend','<style id="tt-style">.tt tbody tr{position:relative}.tt .tt-flash{animation:ttF .8s ease-out}@keyframes ttF{0%{background:rgba(255,210,28,.45)}100%{background:transparent}}.tt tr.tt-up{background:rgba(80,220,130,.14)}.tt tr.tt-down{background:rgba(255,90,90,.10)}.tt .c-pos{white-space:nowrap;font-size:1.05rem}#tt-feed{min-height:1.3em;margin:8px 0;font-size:.92rem;color:var(--gold)}#tt-feed div{animation:ttF .8s ease-out}</style>');
+  }
+  updateT();
 }
-function tstart(){ROOM.started=true;ROOM.bc.postMessage({t:'start',mode:TC.mode,subs:[...TC.subs]});renderT();}
+function updateT(){
+  const tb=$('tt-body');if(!tb||!ROOM||ROOM.role!=='t'||ROOM.over)return;
+  const btn=$('tt-start');if(btn){btn.disabled=!!ROOM.started;btn.textContent=ROOM.started?'Quiz em andamento':'▶ Começar';}
+  const list=Object.values(ROOM.stu).sort((a,b)=>b.score-a.score||b.correct-a.correct||a.name.localeCompare(b.name));
+  if(!list.length){if(!tb.querySelector('.tt-empty'))tb.innerHTML='<tr class="tt-empty"><td colspan="9">Aguardando alunos entrarem…</td></tr>';return;}
+  const em=tb.querySelector('.tt-empty');if(em)em.remove();
+  const before=new Map();[...tb.children].forEach(r=>before.set(r,r.getBoundingClientRect().top));
+  const prev=ROOM.rank,now={};list.forEach((s,i)=>now[s.name]=i);
+  const MED=['🥇','🥈','🥉'],t0=Date.now();let nextExp=0;
+  const setc=(r,sel,v)=>{const q=r.querySelector(sel);if(q.textContent!==v){q.textContent=v;q.classList.remove('tt-flash');void q.offsetWidth;q.classList.add('tt-flash');}};
+  list.forEach((s,i)=>{
+    let r=ROOM.rows[s.name];
+    if(!r||!r.isConnected){r=document.createElement('tr');r.innerHTML='<td class="c-pos"></td><td class="c-name"></td><td class="c-phase"></td><td class="c-ok"></td><td class="c-seq"></td><td class="c-max"></td><td class="c-lost"></td><td class="c-exit"></td><td class="c-pts"></td>';r.querySelector('.c-name').textContent=s.name;ROOM.rows[s.name]=r;tb.appendChild(r);}
+    const p=prev[s.name];
+    if(p!==undefined&&now[s.name]!==p){
+      const up=now[s.name]<p;r._tr={e:up?'⬆️':'⬇️',until:t0+5000};
+      if(up){const passed=list.filter(x=>prev[x.name]!==undefined&&prev[x.name]<p&&now[x.name]>now[s.name]).map(x=>x.name);
+        if(passed.length){ROOM.feed.unshift('⬆️ '+s.name+' ultrapassou '+passed.join(', '));ROOM.feed.length=Math.min(ROOM.feed.length,3);const f=$('tt-feed');if(f){f.innerHTML='';ROOM.feed.forEach(m=>{const d=document.createElement('div');d.textContent=m;f.appendChild(d);});}}}
+    }
+    const act=r._tr&&r._tr.until>t0?r._tr:null;if(act)nextExp=Math.max(nextExp,act.until);
+    r.classList.toggle('tt-up',!!act&&act.e==='⬆️');r.classList.toggle('tt-down',!!act&&act.e==='⬇️');
+    setc(r,'.c-pos',(MED[i]||(i+1)+'º')+(act?' '+act.e:''));
+    setc(r,'.c-phase',s.done?'✅ fim':s.phase+'/10');
+    setc(r,'.c-ok',String(s.correct));
+    setc(r,'.c-seq','🔥'+s.streak);
+    setc(r,'.c-max',String(s.maxStreak));
+    setc(r,'.c-lost','💔'+s.lost);
+    setc(r,'.c-exit',s.exits?'⚠️'+s.exits:'—');
+    setc(r,'.c-pts',String(s.score));
+  });
+  ROOM.rank=now;
+  /* reordena só se a ordem mudou, com animação suave (FLIP) */
+  const cur=[...tb.children].map(r=>r.querySelector('.c-name').textContent).join('\u0001'),want=list.map(s=>s.name).join('\u0001');
+  if(cur!==want){
+    list.forEach(s=>tb.appendChild(ROOM.rows[s.name]));
+    const moved=[];
+    [...tb.children].forEach(r=>{const d=(before.get(r)||0)-r.getBoundingClientRect().top;if(before.has(r)&&d){r.style.transition='none';r.style.transform='translateY('+d+'px)';moved.push(r);}});
+    if(moved.length){void tb.offsetWidth;requestAnimationFrame(()=>moved.forEach(r=>{r.style.transition='transform .5s cubic-bezier(.22,1,.36,1)';r.style.transform='';}));}
+  }
+  clearTimeout(ROOM.trT);if(nextExp)ROOM.trT=setTimeout(updateT,Math.max(50,nextExp-Date.now()+60));
+}
+function showT(){const m=$('room-modal');if($('tt-body')&&m){m.style.display='flex';updateT();}else renderT();}
+const ROOM_MS=10*60*1000;
+const fmtT=ms=>{const t=Math.max(0,Math.ceil(ms/1000));return '⏱ '+String(Math.floor(t/60)).padStart(2,'0')+':'+String(t%60).padStart(2,'0');};
+function tstart(){
+  if(ROOM.started)return;
+  ROOM.started=true;ROOM.players=Object.keys(ROOM.stu);ROOM.endAt=Date.now()+ROOM_MS;
+  ROOM.bc.postMessage({t:'start',mode:TC.mode,subs:[...TC.subs],dur:ROOM_MS});
+  clearInterval(ROOM.ti);
+  const R=ROOM;
+  R.ti=setInterval(()=>{if(ROOM!==R){clearInterval(R.ti);return;}const left=R.endAt-Date.now(),e=$('tt-timer');if(e)e.textContent=fmtT(left);if(left<=0)endRoom();},1000);
+  updateT();
+}
+function checkAllDone(){
+  if(!ROOM||ROOM.role!=='t'||!ROOM.started||ROOM.over||!ROOM.players.length)return;
+  if(ROOM.players.every(n=>ROOM.stu[n]&&ROOM.stu[n].done))setTimeout(endRoom,800); /* todos terminaram: vai direto pro pódio */
+}
+function endRoom(){
+  if(!ROOM||ROOM.role!=='t'||ROOM.over)return;
+  ROOM.over=true;clearInterval(ROOM.ti);clearTimeout(ROOM.trT);clearTimeout(_tt);
+  const pod=Object.values(ROOM.stu).map(s=>({name:s.name,score:s.score,correct:s.correct})).sort((a,b)=>b.score-a.score||b.correct-a.correct);
+  ROOM.podium=pod;ROOM.bc.postMessage({t:'end',podium:pod});
+  showPodium(pod);
+}
+function ptStyle(){if(!$('pd-style'))document.head.insertAdjacentHTML('beforeend','<style id="pd-style">.podium{display:flex;align-items:flex-end;justify-content:center;gap:10px;margin:18px 0 10px;min-height:190px}.pd{flex:1;max-width:150px;text-align:center}.pd-n{font-weight:700;font-size:1rem;word-break:break-word}.pd-s{color:var(--gold);font-size:.9rem;margin-bottom:6px}.pd-b{display:flex;align-items:flex-start;justify-content:center;padding-top:8px;font-size:1.8rem;border-radius:10px 10px 0 0;background:linear-gradient(180deg,rgba(255,210,28,.35),rgba(255,140,45,.12));border:1px solid var(--accent);animation:pdUp .8s cubic-bezier(.22,1,.36,1) both}.pd.p1 .pd-b{background:linear-gradient(180deg,rgba(255,210,28,.6),rgba(255,140,45,.2))}@keyframes pdUp{from{transform:scaleY(0);transform-origin:bottom}to{transform:scaleY(1);transform-origin:bottom}}.pd-rest{text-align:left;font-size:.95rem;margin:8px 0 0;padding-left:34px;line-height:1.6}.pd-rest span{float:right;color:var(--gold)}.rt-badge{position:fixed;top:10px;left:50%;transform:translateX(-50%);z-index:8000;background:rgba(0,0,0,.7);border:1px solid var(--accent);border-radius:20px;padding:4px 14px;font:.6rem \'Press Start 2P\',cursive;color:var(--gold)}.tt-timer{font:.65rem \'Press Start 2P\',cursive;color:var(--gold);margin-left:6px}</style>');}
+function showPodium(p){ptStyle();
+  const col=(s,c,m,h)=>s?`<div class="pd ${c}"><div class="pd-n">${escapeHtml(s.name)}</div><div class="pd-s">${s.score} pts</div><div class="pd-b" style="height:${h}px">${m}</div></div>`:'<div class="pd"></div>';
+  const rest=p.slice(3);
+  modal(`<h2>🏆 Pódio</h2>${p.length?`<div class="podium">${col(p[1],'p2','🥈',90)}${col(p[0],'p1','🥇',135)}${col(p[2],'p3','🥉',65)}</div>`:'<p>Nenhum aluno participou.</p>'}${rest.length?'<ol class="pd-rest" start="4">'+rest.map(s=>`<li>${escapeHtml(s.name)} <span>${s.score} pts</span></li>`).join('')+'</ol>':''}`);
+}
 function roomS(){modal(`<h2>🎒 Entrar na sala</h2><input type="text" id="rs-code" placeholder="Código da sala" maxlength="5"><input type="text" id="rs-name" placeholder="Seu nome" maxlength="24" value="${escapeHtml($('player-name').value)}"><br><button class="btn" onclick="sjoin()">Entrar</button>`);}
 function sjoin(){
-  const code=$('rs-code').value.trim().toUpperCase(),name=$('rs-name').value.trim()||'Aluno',bc=chan(code,false);let ok=false;
-  ROOM={role:'s',code,name,bc};
+  const code=$('rs-code').value.trim().toUpperCase(),name=$('rs-name').value.trim()||'Aluno';
+  if(ROOM){clearInterval(ROOM.ti);clearInterval(ROOM.hb);}
+  const bc=chan(code,false);let ok=false;
+  const R=ROOM={role:'s',code,name,bc,live:false,over:false,acked:false};
+  const endS=pod=>{ /* sala encerrada: mostra o pódio */
+    if(R.over)return;R.over=true;R.live=false;clearInterval(R.ti);clearInterval(R.hb);
+    const t=$('room-timer');if(t)t.remove();
+    gameActive=false;stopMusic();clearInterval(state.timer);siren(false);
+    $('game-screen').classList.add('hidden');$('result-screen').classList.add('hidden');$('menu-screen').classList.remove('hidden');
+    showPodium(pod||[]);
+  };
+  const go=d=>{ /* início da partida (ignora duplicatas) */
+    if(R.live||R.over)return;R.live=true;clearInterval(R.hb);
+    const dur=d.dur||ROOM_MS,endAt=Date.now()+dur;ptStyle();
+    let t=$('room-timer');if(!t){t=document.createElement('div');t.id='room-timer';t.className='rt-badge';document.body.appendChild(t);}
+    t.textContent=fmtT(dur);clearInterval(R.ti);R.ti=setInterval(()=>{if(ROOM!==R){clearInterval(R.ti);return;}t.textContent=fmtT(endAt-Date.now());},1000);
+    closeRoom();$('player-name').value=name;selectMode(d.mode);SEL.clear();d.subs.forEach(k=>SEL.add(k));applySel();startGame();
+  };
   bc.onmessage=e=>{const d=e.data;
-    if(d.t==='ack'&&d.name===name){ok=true;modal('<h2>✅ Você está na sala '+code+'</h2><p>Aguardando o professor começar…</p>');}
-    if(d.t==='start'){closeRoom();$('player-name').value=name;selectMode(d.mode);SEL.clear();d.subs.forEach(k=>SEL.add(k));applySel();startGame();}};
-  bc.ready(()=>bc.postMessage({t:'join',name}));
-  setTimeout(()=>{if(!ok)modal('<h2>Sala não encontrada</h2><p>Confira o código. Confira o código, veja se o professor já criou a sala e se a internet da escola permite o jogo (WebRTC).</p>');},9000);
+    if(d.t==='ack'&&d.name===name){ok=true;
+      if(d.end){endS(d.end);return;}
+      if(d.start){go(d.start);return;}
+      if(!R.acked){R.acked=true;modal('<h2>✅ Você está na sala '+code+'</h2><p>Aguardando o professor começar…</p>');}}
+    else if(d.t==='start')go(d);
+    else if(d.t==='end')endS(d.podium);};
+  /* entra e repete o "join" a cada 3s até a partida começar: se o aviso de início se perder ou a pessoa entrar depois, o professor responde com o estado atual */
+  bc.ready(()=>{bc.postMessage({t:'join',name});clearInterval(R.hb);R.hb=setInterval(()=>{if(ROOM!==R||R.live||R.over){clearInterval(R.hb);return;}bc.postMessage({t:'join',name});},3000);});
+  setTimeout(()=>{if(!ok&&ROOM===R)modal('<h2>Sala não encontrada</h2><p>Confira o código. Confira o código, veja se o professor já criou a sala e se a internet da escola permite o jogo (WebRTC).</p>');},9000);
 }
 function sendProg(done){
   if(ROOM&&ROOM.role==='s')ROOM.bc.postMessage({t:'prog',name:ROOM.name,phase:state.phase+1,correct:state.correct,streak:state.streak,maxStreak:state.maxStreak,lost:state.lost||0,score:state.score,exits:state.exits||0,done:!!done});
@@ -2199,7 +2305,7 @@ const _ans=answer;
 answer=function(i){if(state.answered)return;const before=state.streak;_ans(i);if(before>0&&state.streak===0)state.lost=(state.lost||0)+1;sendProg();};
 const _sg=startGame;
 startGame=function(){state.lost=0;state.exits=0;core.className='boss-core idle';_sg();sendProg();};
-Object.assign(window,{openRoom,closeRoom,roomT,roomS,tcfg,tcreate,tstart,sjoin});
+Object.assign(window,{openRoom,closeRoom,roomT,roomS,tcfg,tcreate,tstart,sjoin,showT,endRoom});
 })();
  
 </script>
